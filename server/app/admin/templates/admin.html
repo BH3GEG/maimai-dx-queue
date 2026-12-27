@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>maimaiDX 排卡管理后台</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1b2742;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --orange: #ea580c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    a { color: var(--accent); }
+    button, input, select { font: inherit; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    #loginView {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .login-card h1 { font-size: 22px; margin-bottom: 6px; }
+    .login-card p { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+
+    /* Layout */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(19, 28, 49, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 7px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+    }
+    main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+
+    /* Cards & forms */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 17px; margin-bottom: 12px; }
+    .card h3 { font-size: 15px; margin-bottom: 8px; color: var(--accent); }
+    .grid-arcades {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 16px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .row-between { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--accent-dark); border-color: transparent; }
+    .btn-success { background: #15803d; border-color: transparent; }
+    .btn-warn { background: var(--orange); border-color: transparent; }
+    .btn-danger { background: #b91c1c; border-color: transparent; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* Badges & seats */
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .b-green { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .b-amber { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .b-red { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+    .b-blue { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .b-muted { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+    .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .seat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .seat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .seat-name { font-size: 15px; font-weight: 700; word-break: break-all; }
+    .queue-list { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 14px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    code.hash {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    /* Toast */
+    #toastBar {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 99;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    #toastBar.err { border-color: var(--red); background: #450a0a; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .mt-2 { margin-top: 10px; }
+    .mt-3 { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div id="loginView">
+    <form class="login-card" id="loginForm">
+      <h1>maimaiDX 管理后台</h1>
+      <p>请输入服务端 <code>.env</code> 中配置的 <code>ADMIN_PASSWORD</code></p>
+      <label class="field" style="margin-bottom: 14px;">
+        <span>管理密码</span>
+        <input id="loginPassword" type="password" placeholder="输入管理密码" required />
+      </label>
+      <button class="btn btn-primary" style="width: 100%; padding: 11px;" type="submit">登录后台</button>
+      <p id="loginErr" class="muted" style="color: #fca5a5; margin-top: 10px; margin-bottom: 0;"></p>
+    </form>
+  </div>
+
+  <div id="appView" class="hidden">
+    <header>
+      <div class="brand"><span class="brand-dot"></span>maimaiDX 排卡管理后台</div>
+      <nav>
+        <button class="tab-btn active" data-tab="queues">实时机台</button>
+        <button class="tab-btn" data-tab="cards">玩家与绑卡</button>
+        <button class="tab-btn" data-tab="arcades">机台配置</button>
+        <button class="tab-btn" data-tab="logs">排卡流水</button>
+        <button class="btn btn-sm" id="logoutBtn" style="margin-left: 8px;">退出</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Tab 1: Live Queues -->
+      <section id="tab-queues">
+        <div class="row-between" style="margin-bottom: 12px;">
+          <div class="muted">每 5 秒自动刷新机台 1P / 2P 席位与排队列表</div>
+          <button class="btn btn-sm" id="refreshQueuesBtn">立即刷新</button>
+        </div>
+        <div id="queuesContainer" class="grid-arcades"></div>
+      </section>
+
+      <!-- Tab 2: Players & Cards -->
+      <section id="tab-cards" class="hidden">
+        <div class="card">
+          <h2>手动绑定 / 录入实体卡</h2>
+          <form id="bindCardForm">
+            <div class="row" style="margin-bottom: 10px;">
+              <label class="row" style="font-size: 13px; cursor: pointer;">
+                <input type="radio" name="bindMode" value="hash" checked /> 直接填 64 位 card_hash
+              </label>
+              <label class="row" style="font-size: 13px; cursor: pointer;">
+                <input type="radio" name="bindMode" value="uid" /> 按原始 UID + CARD_SALT 自动计算
+              </label>
+            </div>
+            <div class="form-grid">
+              <label class="field" id="bindHashField" style="grid-column: span 2;">
+                <span>card_hash（64位小写SHA256，可从下方卡片列表点击一键填入）</span>
+                <input id="bindCardHash" placeholder="例如 8230f42a..." />
+              </label>
+              <label class="field hidden" id="bindUidField">
+                <span>原始卡片 UID（十六进制）</span>
+                <input id="bindCardUid" placeholder="例如 012E456789ABCDEF" />
+              </label>
+              <label class="field hidden" id="bindSaltField">
+                <span>终端 CARD_SALT（可留空）</span>
+                <input id="bindCardSalt" placeholder="与树莓派 .env 一致" />
+              </label>
+              <label class="field">
+                <span>卡类型</span>
+                <select id="bindCardType">
+                  <option value="FELICA">FELICA</option>
+                  <option value="ISO14443A">ISO14443A</option>
+                  <option value="NFC">NFC</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>卡片备注</span>
+                <input id="bindCardLabel" value="手动绑定" />
+              </label>
+              <label class="field">
+                <span>目标 QQ 号</span>
+                <input id="bindQqId" type="number" placeholder="必填，例如 123456789" required />
+              </label>
+              <label class="field">
+                <span>目标昵称（新QQ或想覆盖时填写）</span>
+                <input id="bindNickname" placeholder="例如 群佬阿明" />
+              </label>
+            </div>
+            <button class="btn btn-primary" type="submit">执行绑定 / 改绑</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom: 10px;">
+            <h2 style="margin-bottom: 0;">已登记实体卡列表</h2>
+            <button class="btn btn-sm" id="refreshCardsBtn">刷新</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>card_hash</th>
+                  <th>类型</th>
+                  <th>备注</th>
+                  <th>归属玩家</th>
+                  <th>QQ</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="cardsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom: 10px;">
+            <h2 style="margin-bottom: 0;">玩家与管理员</h2>
+            <div class="row">
+              <input id="playerSearch" placeholder="搜昵称或 QQ" style="padding: 6px 10px; font-size: 13px;" />
+              <button class="btn btn-sm" id="searchPlayersBtn">搜索</button>
+            </div>
+          </div>
+          <form id="upsertPlayerForm" class="row" style="margin-bottom: 12px;">
+            <input id="newPlayerQq" type="number" placeholder="QQ 号（必填）" required style="width: 170px;" />
+            <input id="newPlayerNick" placeholder="昵称" required style="width: 160px;" />
+            <label class="row" style="font-size: 13px;"><input id="newPlayerAdmin" type="checkbox" /> 设为管理员</label>
+            <button class="btn btn-success btn-sm" type="submit">新增 / 更新玩家</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>昵称</th>
+                  <th>QQ</th>
+                  <th>身份</th>
+                  <th>实体卡 / 扫码</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="playersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Arcade Config -->
+      <section id="tab-arcades" class="hidden">
+        <div class="card">
+          <h2>新增机台</h2>
+          <form id="createArcadeForm">
+            <div class="form-grid">
+              <label class="field"><span>机台名称</span><input id="newArcadeName" required placeholder="例如 星光机厅 #2" /></label>
+              <label class="field"><span>查询简称（逗号分隔多别名）</span><input id="newArcadeShort" placeholder="例如 星光,xg" maxlength="32" /></label>
+              <label class="field"><span>QQ 群号</span><input id="newArcadeGroup" type="number" value="0" /></label>
+              <label class="field"><span>机器人 QQ (self_id)</span><input id="newArcadeBot" type="number" value="0" /></label>
+              <label class="field"><span>设备 Token</span><input id="newArcadeToken" required placeholder="明文，自动 SHA256 存储" /></label>
+              <label class="field"><span>单局分钟数</span><input id="newArcadeRound" type="number" value="12" min="1" /></label>
+              <label class="field"><span>叫号超时秒数</span><input id="newArcadeTimeout" type="number" value="120" min="15" /></label>
+            </div>
+            <button class="btn btn-success" type="submit">添加机台</button>
+          </form>
+        </div>
+        <div id="arcadeConfigList"></div>
+      </section>
+
+      <!-- Tab 4: Logs -->
+      <section id="tab-logs" class="hidden">
+        <div class="card">
+          <div class="row-between" style="margin-bottom: 10px;">
+            <h2 style="margin-bottom: 0;">最近排卡流水</h2>
+            <div class="row">
+              <select id="logArcadeFilter"><option value="">全部机台</option></select>
+              <button class="btn btn-sm" id="refreshLogsBtn">刷新</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>机台</th>
+                  <th>动作</th>
+                  <th>玩家</th>
+                  <th>QQ</th>
+                  <th>等待(秒)</th>
+                  <th>方式</th>
+                </tr>
+              </thead>
+              <tbody id="logsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastBar" class="hidden"></div>
+
+  <script>
+    (function () {
+      let currentTab = "queues";
+      let arcadesCache = [];
+      let toastTimer = null;
+
+      function esc(s) {
+        return String(s ?? "").replace(/[&<>"']/g, c => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+      }
+
+      function toast(msg, isErr = false) {
+        const el = document.getElementById("toastBar");
+        el.textContent = msg;
+        el.className = isErr ? "err" : "";
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+      }
+
+      async function api(url, opts = {}) {
+        const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+        const resp = await fetch(url, Object.assign({}, opts, { headers }));
+        if (resp.status === 401 && !url.endsWith("/login")) {
+          showLogin();
+          throw new Error("请先登录");
+        }
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          throw new Error(data.detail || `请求失败 (${resp.status})`);
+        }
+        return data;
+      }
+
+      function showLogin() {
+        document.getElementById("loginView").classList.remove("hidden");
+        document.getElementById("appView").classList.add("hidden");
+      }
+
+      function showApp() {
+        document.getElementById("loginView").classList.add("hidden");
+        document.getElementById("appView").classList.remove("hidden");
+        loadAll();
+      }
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentTab = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+          ["queues", "cards", "arcades", "logs"].forEach(t => {
+            document.getElementById("tab-" + t).classList.toggle("hidden", t !== currentTab);
+          });
+          if (currentTab === "queues") loadArcades();
+          if (currentTab === "cards") { loadCards(); loadPlayers(); }
+          if (currentTab === "arcades") loadArcades();
+          if (currentTab === "logs") loadLogs();
+        });
+      });
+
+      // Login & logout
+      document.getElementById("loginForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const err = document.getElementById("loginErr");
+        err.textContent = "";
+        try {
+          await api("/api/v1/admin/login", {
+            method: "POST",
+            body: JSON.stringify({ password: document.getElementById("loginPassword").value }),
+          });
+          showApp();
+        } catch (ex) {
+          err.textContent = ex.message;
+        }
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", async () => {
+        await api("/api/v1/admin/logout", { method: "POST" });
+        showLogin();
+      });
+
+      // Bind mode switch
+      document.querySelectorAll('input[name="bindMode"]').forEach(r => {
+        r.addEventListener("change", () => {
+          const isUid = r.value === "uid" && r.checked;
+          document.getElementById("bindHashField").classList.toggle("hidden", isUid);
+          document.getElementById("bindUidField").classList.toggle("hidden", !isUid);
+          document.getElementById("bindSaltField").classList.toggle("hidden", !isUid);
+        });
+      });
+
+      // Render live queues
+      async function loadArcades() {
+        const data = await api("/api/v1/admin/arcades");
+        arcadesCache = data.items || [];
+        renderQueues();
+        renderArcadeConfigs();
+        renderLogFilter();
+      }
+
+      function renderLogFilter() {
+        const sel = document.getElementById("logArcadeFilter");
+        const cur = sel.value;
+        sel.innerHTML = `<option value="">全部机台</option>` + arcadesCache.map(a =>
+          `<option value="${a.id}">${esc(a.name)} (#${a.id})</option>`
+        ).join("");
+        sel.value = cur;
+      }
+
+      function renderQueues() {
+        const container = document.getElementById("queuesContainer");
+        if (!arcadesCache.length) {
+          container.innerHTML = `<div class="card"><div class="muted">暂无机台，请在「机台配置」新增。</div></div>`;
+          return;
+        }
+        container.innerHTML = arcadesCache.map(a => {
+          const s = a.snapshot || {};
+          const now = s.server_ts || Math.floor(Date.now() / 1000);
+          const playing = s.playing_list || [];
+          const calling = s.calling_list || [];
+          const q = s.queue_top || [];
+          const isMaint = s.status === "MAINTENANCE";
+          const statusBadge = isMaint ? `<span class="badge b-red">维护中</span>`
+            : s.status === "CALLING" ? `<span class="badge b-amber">叫号中</span>`
+            : s.status === "PLAYING" ? `<span class="badge b-green">游玩中</span>`
+            : `<span class="badge b-muted">空闲</span>`;
+          const onlineBadge = a.online_status === "ONLINE"
+            ? `<span class="badge b-green">终端在线</span>`
+            : `<span class="badge b-red">终端离线</span>`;
+
+          const seats = [];
+          playing.slice(0, 2).forEach(p => seats.push({ type: "游玩", text: p.nickname, cls: "b-green" }));
+          calling.forEach(c => {
+            if (seats.length < 2) {
+              const rem = Math.max(0, (c.expire_at || 0) - now);
+              seats.push({ type: `叫号 ${rem}s`, text: c.nickname, cls: "b-amber" });
+            }
+          });
+          while (seats.length < 2) {
+            const joinRem = Math.max(0, (s.join_window_until || 0) - now);
+            const openJoin = seats.length === 1 && !calling.length && !q.length && joinRem > 0;
+            seats.push({
+              type: openJoin ? `可拼机 ${joinRem}s` : (playing.length || calling.length ? "已锁局" : "空闲"),
+              text: openJoin ? "空位可直上" : "—",
+              cls: openJoin ? "b-blue" : "b-muted",
+            });
+          }
+
+          const queueHtml = q.length
+            ? `<ul class="queue-list">${q.map(item => `
+                <li class="queue-item">
+                  <span><strong>${item.pos}.</strong> ${esc(item.nickname)}</span>
+                  <button class="btn btn-danger btn-sm" data-act="kick" data-aid="${a.id}" data-pos="${item.pos}">移出</button>
+                </li>`).join("")}</ul>`
+            : `<div class="muted mt-2">暂无等待玩家</div>`;
+
+          return `
+            <div class="card">
+              <div class="row-between">
+                <h2 style="margin:0;">${esc(a.name)} <span class="muted">#${a.id}</span>${a.short_name ? ` <span class="badge b-blue">简称: ${esc(a.short_name)}</span>` : ""}</h2>
+                <div class="row">${onlineBadge}${statusBadge}<span class="badge b-blue">${s.total_cards || 0}卡 · 约${s.est_wait_min || 0}m</span></div>
+              </div>
+              <div class="seats">
+                ${seats.map((st, idx) => `
+                  <div class="seat">
+                    <div class="seat-label">${idx + 1}P <span class="badge ${st.cls}">${st.type}</span></div>
+                    <div class="seat-name">${esc(st.text)}</div>
+                  </div>`).join("")}
+              </div>
+              <div class="muted">等待队列（${q.length} 人）</div>
+              ${queueHtml}
+              <div class="row mt-3">
+                <button class="btn btn-warn btn-sm" data-act="next" data-aid="${a.id}">下一批 / 结束本局</button>
+                <button class="btn btn-sm" data-act="maint" data-aid="${a.id}" data-enable="${!isMaint}">${isMaint ? "关闭维护" : "开启维护"}</button>
+                <button class="btn btn-danger btn-sm" data-act="clear" data-aid="${a.id}">清空队列</button>
+              </div>
+            </div>`;
+        }).join("");
+
+        container.querySelectorAll("button[data-act]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const aid = btn.dataset.aid;
+            const act = btn.dataset.act;
+            try {
+              if (act === "next") {
+                await api(`/api/v1/admin/arcades/${aid}/next`, { method: "POST" });
+                toast("已切换下一批");
+              } else if (act === "clear") {
+                if (!confirm("确认清空该机台所有排队与当前局状态？")) return;
+                await api(`/api/v1/admin/arcades/${aid}/clear`, { method: "POST" });
+                toast("已清空队列");
+              } else if (act === "maint") {
+                const enable = btn.dataset.enable === "true";
+                await api(`/api/v1/admin/arcades/${aid}/maintenance`, {
+                  method: "POST",
+                  body: JSON.stringify({ enabled: enable }),
+                });
+                toast(enable ? "已进入维护模式" : "已恢复营业");
+              } else if (act === "kick") {
+                await api(`/api/v1/admin/arcades/${aid}/kick/${btn.dataset.pos}`, { method: "POST" });
+                toast("已移出玩家");
+              }
+              loadArcades();
+            } catch (ex) {
+              toast(ex.message, true);
+            }
+          });
+        });
+      }
+
+      // Cards & players
+      async function loadCards() {
+        const data = await api("/api/v1/admin/cards");
+        const tbody = document.getElementById("cardsTbody");
+        if (!data.items.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="muted">暂无卡片记录</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = data.items.map(c => `
+          <tr>
+            <td><code class="hash" title="${esc(c.card_hash)}">${esc(c.card_hash.slice(0, 14))}…${esc(c.card_hash.slice(-6))}</code></td>
+            <td><span class="badge b-blue">${esc(c.card_type)}</span></td>
+            <td>${esc(c.label)}</td>
+            <td>${esc(c.nickname)}</td>
+            <td>${c.qq_id ? esc(c.qq_id) : `<span class="badge b-amber">未绑定</span>`}</td>
+            <td class="row">
+              <button class="btn btn-sm" data-fill-hash="${esc(c.card_hash)}" data-fill-type="${esc(c.card_type)}">改绑</button>
+              <button class="btn btn-danger btn-sm" data-del-hash="${esc(c.card_hash)}">解绑</button>
+            </td>
+          </tr>`).join("");
+
+        tbody.querySelectorAll("button[data-fill-hash]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            document.querySelector('input[name="bindMode"][value="hash"]').checked = true;
+            document.getElementById("bindHashField").classList.remove("hidden");
+            document.getElementById("bindUidField").classList.add("hidden");
+            document.getElementById("bindSaltField").classList.add("hidden");
+            document.getElementById("bindCardHash").value = btn.dataset.fillHash;
+            document.getElementById("bindCardType").value = btn.dataset.fillType;
+            document.getElementById("bindQqId").focus();
+            toast("已填入 card_hash，输入目标 QQ 后提交即可改绑");
+          });
+        });
+
+        tbody.querySelectorAll("button[data-del-hash]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            if (!confirm("确认删除/解绑这张卡片？")) return;
+            try {
+              await api(`/api/v1/admin/cards/${btn.dataset.delHash}`, { method: "DELETE" });
+              toast("已删除卡片");
+              loadCards();
+              loadPlayers();
+            } catch (ex) {
+              toast(ex.message, true);
+            }
+          });
+        });
+      }
+
+      document.getElementById("bindCardForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const isUid = document.querySelector('input[name="bindMode"]:checked').value === "uid";
+        const body = {
+          card_type: document.getElementById("bindCardType").value,
+          label: document.getElementById("bindCardLabel").value,
+          qq_id: Number(document.getElementById("bindQqId").value),
+          nickname: document.getElementById("bindNickname").value.trim() || null,
+        };
+        if (isUid) {
+          body.card_uid = document.getElementById("bindCardUid").value.trim();
+          body.card_salt = document.getElementById("bindCardSalt").value;
+        } else {
+          body.card_hash = document.getElementById("bindCardHash").value.trim();
+        }
+        try {
+          const res = await api("/api/v1/admin/cards/bind", { method: "POST", body: JSON.stringify(body) });
+          toast(`绑定成功：${res.nickname} (QQ ${res.qq_id})`);
+          document.getElementById("bindCardHash").value = "";
+          document.getElementById("bindCardUid").value = "";
+          loadCards();
+          loadPlayers();
+          loadArcades();
+        } catch (ex) {
+          toast(ex.message, true);
+        }
+      });
+
+      async function loadPlayers() {
+        const q = document.getElementById("playerSearch").value.trim();
+        const data = await api(`/api/v1/admin/players?q=${encodeURIComponent(q)}`);
+        const tbody = document.getElementById("playersTbody");
+        if (!data.items.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="muted">暂无匹配玩家</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = data.items.map(p => `
+          <tr>
+            <td>#${p.id}</td>
+            <td>${esc(p.nickname)}</td>
+            <td>${p.qq_id ? esc(p.qq_id) : `<span class="muted">未绑</span>`}</td>
+            <td>${p.is_admin ? `<span class="badge b-amber">管理员</span>` : `<span class="badge b-muted">普通</span>`}</td>
+            <td>${p.cards.length} 张卡${p.has_web_token ? " · 已扫码" : ""}</td>
+            <td class="row">
+              <button class="btn btn-sm" data-toggle-admin="${p.id}" data-val="${!p.is_admin}">${p.is_admin ? "取消管理" : "设管理"}</button>
+              <button class="btn btn-sm" data-edit-player="${p.id}" data-nick="${esc(p.nickname)}" data-qq="${p.qq_id || ""}">编辑</button>
+            </td>
+          </tr>`).join("");
+
+        tbody.querySelectorAll("button[data-toggle-admin]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            try {
+              await api(`/api/v1/admin/players/${btn.dataset.toggleAdmin}`, {
+                method: "PUT",
+                body: JSON.stringify({ is_admin: btn.dataset.val === "true" }),
+              });
+              toast("已更新管理员权限");
+              loadPlayers();
+            } catch (ex) {
+              toast(ex.message, true);
+            }
+          });
+        });
+
+        tbody.querySelectorAll("button[data-edit-player]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const newNick = prompt("修改昵称：", btn.dataset.nick);
+            if (newNick === null) return;
+            const newQqStr = prompt("修改 QQ 号（留空不改）：", btn.dataset.qq);
+            const payload = { nickname: newNick.trim() };
+            if (newQqStr && newQqStr.trim()) payload.qq_id = Number(newQqStr.trim());
+            try {
+              await api(`/api/v1/admin/players/${btn.dataset.editPlayer}`, {
+                method: "PUT",
+                body: JSON.stringify(payload),
+              });
+              toast("已更新玩家信息并同步队列");
+              loadPlayers();
+              loadArcades();
+            } catch (ex) {
+              toast(ex.message, true);
+            }
+          });
+        });
+      }
+
+      document.getElementById("upsertPlayerForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          await api("/api/v1/admin/players", {
+            method: "POST",
+            body: JSON.stringify({
+              qq_id: Number(document.getElementById("newPlayerQq").value),
+              nickname: document.getElementById("newPlayerNick").value.trim(),
+              is_admin: document.getElementById("newPlayerAdmin").checked,
+            }),
+          });
+          toast("玩家已保存");
+          e.target.reset();
+          loadPlayers();
+        } catch (ex) {
+          toast(ex.message, true);
+        }
+      });
+
+      // Arcade configs
+      function renderArcadeConfigs() {
+        const list = document.getElementById("arcadeConfigList");
+        list.innerHTML = arcadesCache.map(a => `
+          <div class="card">
+            <h3>机台 #${a.id}：${esc(a.name)}</h3>
+            <form class="arcade-edit-form" data-aid="${a.id}">
+              <div class="form-grid">
+                <label class="field"><span>机台名称</span><input name="name" value="${esc(a.name)}" required /></label>
+                <label class="field"><span>查询简称（逗号分隔多别名）</span><input name="short_name" value="${esc(a.short_name || "")}" placeholder="例如 星光,xg" maxlength="32" /></label>
+                <label class="field"><span>QQ 群号</span><input name="qq_group_id" type="number" value="${a.qq_group_id}" /></label>
+                <label class="field"><span>机器人 QQ</span><input name="bot_self_id" type="number" value="${a.bot_self_id}" /></label>
+                <label class="field"><span>单局分钟数</span><input name="avg_round_minutes" type="number" value="${a.avg_round_minutes}" min="1" /></label>
+                <label class="field"><span>叫号超时秒数</span><input name="call_timeout_sec" type="number" value="${a.call_timeout_sec}" min="15" /></label>
+                <label class="field"><span>重置设备 Token（留空不改）</span><input name="device_token" placeholder="输入新 Token 立即生效" /></label>
+              </div>
+              <button class="btn btn-primary btn-sm" type="submit">保存配置</button>
+            </form>
+          </div>`).join("");
+
+        list.querySelectorAll(".arcade-edit-form").forEach(form => {
+          form.addEventListener("submit", async e => {
+            e.preventDefault();
+            const fd = new FormData(form);
+            const payload = {
+              name: fd.get("name"),
+              short_name: String(fd.get("short_name") || "").trim(),
+              qq_group_id: Number(fd.get("qq_group_id")),
+              bot_self_id: Number(fd.get("bot_self_id")),
+              avg_round_minutes: Number(fd.get("avg_round_minutes")),
+              call_timeout_sec: Number(fd.get("call_timeout_sec")),
+            };
+            const tok = String(fd.get("device_token") || "").trim();
+            if (tok) payload.device_token = tok;
+            try {
+              await api(`/api/v1/admin/arcades/${form.dataset.aid}`, {
+                method: "PUT",
+                body: JSON.stringify(payload),
+              });
+              toast("机台配置已保存");
+              loadArcades();
+            } catch (ex) {
+              toast(ex.message, true);
+            }
+          });
+        });
+      }
+
+      document.getElementById("createArcadeForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        try {
+          await api("/api/v1/admin/arcades", {
+            method: "POST",
+            body: JSON.stringify({
+              name: document.getElementById("newArcadeName").value.trim(),
+              short_name: document.getElementById("newArcadeShort").value.trim(),
+              qq_group_id: Number(document.getElementById("newArcadeGroup").value),
+              bot_self_id: Number(document.getElementById("newArcadeBot").value),
+              device_token: document.getElementById("newArcadeToken").value.trim(),
+              avg_round_minutes: Number(document.getElementById("newArcadeRound").value),
+              call_timeout_sec: Number(document.getElementById("newArcadeTimeout").value),
+            }),
+          });
+          toast("机台已创建");
+          e.target.reset();
+          loadArcades();
+        } catch (ex) {
+          toast(ex.message, true);
+        }
+      });
+
+      // Logs
+      async function loadLogs() {
+        const aid = document.getElementById("logArcadeFilter").value;
+        const url = `/api/v1/admin/logs?limit=100${aid ? "&arcade_id=" + aid : ""}`;
+        const data = await api(url);
+        const tbody = document.getElementById("logsTbody");
+        if (!data.items.length) {
+          tbody.innerHTML = `<tr><td colspan="7" class="muted">暂无流水记录</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = data.items.map(l => `
+          <tr>
+            <td class="muted">${esc((l.created_at || "").replace("T", " ").slice(0, 19))}</td>
+            <td>${esc(l.arcade_name)}</td>
+            <td><span class="badge b-blue">${esc(l.action)}</span></td>
+            <td>${esc(l.nickname)}</td>
+            <td>${l.qq_id || "-"}</td>
+            <td>${l.wait_seconds}</td>
+            <td>${l.card_hash ? "实体卡" : "无卡扫码"}</td>
+          </tr>`).join("");
+      }
+
+      document.getElementById("refreshQueuesBtn").addEventListener("click", loadArcades);
+      document.getElementById("refreshCardsBtn").addEventListener("click", loadCards);
+      document.getElementById("searchPlayersBtn").addEventListener("click", loadPlayers);
+      document.getElementById("refreshLogsBtn").addEventListener("click", loadLogs);
+      document.getElementById("logArcadeFilter").addEventListener("change", loadLogs);
+
+      function loadAll() {
+        loadArcades();
+      }
+
+      // Check existing session
+      api("/api/v1/admin/me").then(showApp).catch(showLogin);
+
+      setInterval(() => {
+        if (!document.getElementById("appView").classList.contains("hidden") && currentTab === "queues") {
+          loadArcades().catch(() => {});
+        }
+      }, 5000);
+    })();
+  </script>
+</body>
+</html>

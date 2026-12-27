@@ -1,0 +1,9 @@
+pygame>=2.6.0
+qrcode[pil]>=8.0
+websocket-client>=1.8.0
+requests>=2.32.0
+python-dotenv>=1.0.1
+# Optional online high-quality Chinese TTS (falls back to offline espeak-ng automatically):
+edge-tts>=6.1.12
+# Hardware NFC reader driver (only required on Raspberry Pi when MOCK_NFC=0):
+nfcpy>=1.0.4

@@ -1,0 +1,26 @@
+[Unit]
+Description=maimaiDX Queue Terminal (Pygame 480x320)
+After=local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+SupplementaryGroups=video render input dialout audio gpio
+WorkingDirectory=/home/pi/maimai-queue-system/terminal
+EnvironmentFile=/home/pi/maimai-queue-system/terminal/.env
+# Modern Raspberry Pi OS (KMS/DRM):
+Environment=SDL_VIDEODRIVER=kmsdrm
+# Legacy fbtft (/dev/fb1) alternative — comment line above and uncomment both below:
+# Environment=SDL_VIDEODRIVER=fbcon
+# Environment=SDL_FBDEV=/dev/fb1
+# Uncomment if audio needs forcing to ALSA on Lite systems:
+# Environment=SDL_AUDIODRIVER=alsa
+ExecStart=/home/pi/maimai-queue-system/terminal/.venv/bin/python main.py
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
